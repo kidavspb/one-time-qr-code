@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Одноразовый QR-код</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: white;
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-bottom: 40px;
+        }
+
+        .qr-container {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+
+        .qr-container:hover {
+            transform: scale(1.02);
+        }
+
+        .qr-container img {
+            display: block;
+            width: 250px;
+            height: 250px;
+            border-radius: 8px;
+        }
+
+        .info {
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 20px 30px;
+            border-radius: 15px;
+        }
+
+        .code-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .code-id {
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin: 10px 0;
+            display: inline-block;
+            letter-spacing: 3px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            display: inline-block;
+            background: #4ade80;
+            color: #166534;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(0.98); }
+        }
+
+        .buttons {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 35px;
+            font-size: 1rem;
+            background: white;
+            color: #764ba2;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn.secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .history {
+            margin-top: 35px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+        }
+
+        .history h3 {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .history-list {
+            max-height: 180px;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .history-item {
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.2);
+            margin: 8px 0;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 0.95rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-item.empty {
+            opacity: 0.5;
+            text-align: center;
+            justify-content: center;
+            font-family: inherit;
+        }
+
+        .history-item .time {
+            opacity: 0.7;
+            font-size: 0.85rem;
+        }
+
+        .footer {
+            margin-top: 40px;
+            font-size: 0.85rem;
+            opacity: 0.6;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        .flash {
+            animation: flash 0.5s ease;
+        }
+
+        @keyframes flash {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.95); box-shadow: 0 0 30px rgba(255,255,255,0.5); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Одноразовый QR</h1>
+        <p class="subtitle">Отсканируй — и код изменится!</p>
+        
+        <div class="qr-container" id="qr-container">
+            <img src="{{qr_url}}" alt="QR Code" id="qrcode">
+        </div>
+        
+        <div class="info">
+            <div class="code-label">Текущий код:</div>
+            <div class="code-id" id="code-display">{{current_code}}</div>
+            
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-value" id="scan-count">{{scan_count}}</span>
+                    <span class="stat-label">сканирований</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value" id="history-count">{{history_count}}</span>
+                    <span class="stat-label">использовано</span>
+                </div>
+            </div>
+            
+            <div class="status">✓ АКТИВЕН</div>
+        </div>
+        
+        <div class="buttons">
+            <a href="/new" class="btn">🔄 Новый код</a>
+            <a href="/reset" class="btn secondary">🗑 Сбросить</a>
+        </div>
+        
+        <div class="history">
+            <h3>📜 История сканирований</h3>
+            <div class="history-list" id="history-list">
+                {{history_html}}
+            </div>
+        </div>
+        
+        <div class="footer">
+            Python Backend • Real-time SSE
+        </div>
+    </div>
+
+    <script>
+        // Конфигурация от сервера
+        let BASE_URL = '{{base_url}}';
+        
+        function buildQrUrl(code, baseUrl) {
+            const scanUrl = baseUrl + '/scan?code=' + code;
+            const encoded = encodeURIComponent(scanUrl);
+            return 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encoded + '&color=1a1a2e&bgcolor=ffffff';
+        }
+        
+        // Real-time обновления через Server-Sent Events
+        const evtSource = new EventSource('/events');
+        
+        evtSource.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            // Обновляем base_url если изменился (например, появился ngrok)
+            if (data.base_url) {
+                BASE_URL = data.base_url;
+            }
+            
+            // Обновляем QR-код с полностью новым URL
+            const qrImg = document.getElementById('qrcode');
+            qrImg.src = buildQrUrl(data.code, BASE_URL);
+            
+            // Анимация
+            const container = document.getElementById('qr-container');
+            container.classList.add('flash');
+            setTimeout(() => container.classList.remove('flash'), 500);
+            
+            // Обновляем отображение кода
+            document.getElementById('code-display').textContent = data.code;
+            
+            // Обновляем статистику
+            document.getElementById('scan-count').textContent = data.count;
+            document.getElementById('history-count').textContent = data.history.length;
+            
+            // Обновляем историю
+            const historyList = document.getElementById('history-list');
+            if (data.history.length > 0) {
+                historyList.innerHTML = data.history.map(item => 
+                    '<div class="history-item">' +
+                    '<strong>' + item.code + '</strong>' +
+                    '<span class="time"> — ' + item.time + '</span>' +
+                    '</div>'
+                ).join('');
+            } else {
+                historyList.innerHTML = '<div class="history-item empty">Пока нет сканирований</div>';
+            }
+        };
+        
+        evtSource.onerror = function() {
+            console.log('SSE reconnecting...');
+        };
+    </script>
+</body>
+</html>
